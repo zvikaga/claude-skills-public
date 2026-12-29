@@ -1,6 +1,6 @@
 # Google API core
 
-Used by the trips skill, which finds it as a sibling directory: keep them together. This directory is not a skill itself.
+Shared by the skills in this repository, which find it as a sibling directory: keep them together. This directory is not a skill itself.
 
 - `gauth.py` - `get_service(api, version, scopes, account=None)`; refreshes tokens or opens a browser consent.
 - `requirements.txt` - Python dependencies.

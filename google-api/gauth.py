@@ -1,4 +1,4 @@
-"""Shared OAuth helper for the trips skill.
+"""Shared OAuth helper for the skills in this repository.
 
 Credentials and tokens live in $GOOGLE_API_HOME (default ~/.config/google-api/). One token file is kept per
 scope set, so asking for a broader scope triggers a one-time browser consent
