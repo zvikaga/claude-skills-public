@@ -18,6 +18,17 @@ folder "Trips data": `config.json` (inputs), `state.json` (processed email IDs p
 `extracted.json` (one record per email). `bookings.json`, `changes.json`, `itinerary.html` are rebuilt
 from those on every run. `pending/` and `sync.json` are local only.
 
+## Which tools you have
+Works in any agent that can run local commands and read and write local files. Two steps depend on the agent:
+- **Publishing** (step 6) and **page items/images** (step 5, "Itinerary images" step 1) need Claude's artifact tools.
+  Without them, use **local mode**: skip step 5, and instead of step 6 run `trips.py pages` and give the user the
+  path of the `book` file it prints (`out/index.html` in the data dir) to open in a browser. Leave `page_url`
+  empty, and don't upload the page to another host unless the user asks: it holds names and booking codes.
+  In local mode, plans, notes, links and images come from the user in chat (`items`, and "Itinerary images").
+- **Subagents** (step 3) only save time. Without them, read the emails yourself, in batches, oldest first.
+"/trips" means a request to run this skill, however the agent starts skills. If the sandbox blocks the network or
+the data dir, ask the user to allow them; don't move the data elsewhere.
+
 ## First run (no config.json yet)
 1. Check the Google setup: `$GOOGLE_API_HOME/credentials.json` and `venv/` exist. If not, walk the user through
    `../google-api/README.md`. The user does the Google console steps and every sign-in themselves.
@@ -73,13 +84,13 @@ days old. Skip in headless runs.
    and the `known` output; then check a sample of their files.
 4. `$PY $S/trips.py ingest` - validates and merges, rebuilds, pushes to Drive. Fix any file it rejects
    and run it again; never delete a pending email to get past an error.
-5. Page items: the page's "+ Add a plan, note or link" form (owner only) saves to the artifact's
+5. (Artifact tools only) Page items: the page's "+ Add a plan, note or link" form (owner only) saves to the artifact's
    db collection `items`. When `page_url` is set: `ArtifactData` `list` of `items` on it; if any,
    write them as a JSON list to `pending/page-items.json`, run `trips.py add-items <that file>`
    (copies them into `config.json` `items` as `page-<doc id>`, skipping ones already there), then
    `rebuild --push`, then `ArtifactData` `delete` each doc id it printed. The page hides a saved item
    once the build carries `mine:page-<id>`, so nothing shows twice in between. Skip in headless runs.
-6. Publish the pages. `trips.py pages` writes them all and prints the list: `trip` = the page of one upcoming
+6. Publish the pages (no artifact tools: local mode, see above). `trips.py pages` writes them all and prints the list: `trip` = the page of one upcoming
    trip, `book` = the Trip Book, always last. In this order, so the Trip Book can link to every trip page:
    a. each `trip` entry: no `url` → new artifact (`icon: "map"`, its `title`, no capabilities), then
       `trips.py share <trip> --url <url>`; has a `url` → update that artifact.
@@ -88,13 +99,13 @@ days old. Skip in headless runs.
       with `{"db": {"rules": [{"path": "", "read": "view", "write": "owner"}]}, "user": {}, "assets": {}}` (add form
       and image upload), then `trips.py init --page-url <url>`, and regenerate the listener so alerts link to it.
    d. `trips.py push` when an address was saved.
-   How: `publish_files` with the entry's `file` as `index.html`; to update, first `get_artifact` for the current
+   How (Claude Code): `publish_files` with the entry's `file` as `index.html`; to update, first `get_artifact` for the current
    version and `shared_live`. A page someone else changed since: read it first. With the Artifact tool instead,
    publish `file` to that `url`. The session needs access to the data dir: `permissions.additionalDirectories` in
    `~/.claude/settings.json`, read when a session starts. If an upload is refused, send only the changed text
    with `edit_version`, one call, against the live version. Never copy the file elsewhere to get around it.
 7. Reply with: emails read, new trip pages (private until shared), new bookings, changes/cancellations (with the times that moved), the next
-   trip and what is still to pay, plus the page link. Read the page data once before claiming numbers.
+   trip and what is still to pay, plus the page link (or the local file). Read the page data once before claiming numbers.
 
 `rebuild [--offline] [--push]` re-derives everything from `extracted.json` without Gmail (after a code
 or config change). To re-extract one email, delete its record from `extracted.json` and its ID from

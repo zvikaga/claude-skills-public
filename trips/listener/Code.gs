@@ -96,7 +96,7 @@ function send_(items) {
     html += '<p><a href="' + CONFIG.PAGE_URL + '">Open the trip itinerary</a></p>';
     text += '\nItinerary: ' + CONFIG.PAGE_URL + '\n';
   }
-  const foot = 'Run /trips in Claude Code to update the itinerary and expenses. Task: trips · ' +
+  const foot = 'Run the trips skill to update the itinerary and expenses. Task: trips · ' +
                Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
   html += '<p style="color:#777;font-size:12px">' + esc(foot) + '</p></div>';
   text += '\n' + foot;

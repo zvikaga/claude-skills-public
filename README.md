@@ -1,6 +1,8 @@
-# Skills for Claude Code
+# Agent skills
 
-A collection of skills for [Claude Code](https://claude.com/claude-code). Each skill has its own folder.
+A collection of skills for AI coding agents, in the open [Agent Skills](https://agentskills.io) format (`SKILL.md`).
+Made with Claude Code; other agents that support the format, such as OpenAI Codex, can load them too. Each skill has
+its own folder, and its README says what works where.
 
 | Skill | What it does | Needs |
 |---|---|---|
@@ -10,18 +12,25 @@ A collection of skills for [Claude Code](https://claude.com/claude-code). Each s
 
 ## Install
 1. Download this repository (green **Code** button → Download ZIP, or `git clone`) and open a terminal in its folder.
-2. Copy the skill you want into `~/.claude/skills/`, together with the shared folders listed under "Needs". For trips:
+2. Copy the skill you want into your agent's skills folder, together with the shared folders listed under "Needs".
+   For trips in **Claude Code**:
 
    ```bash
    mkdir -p ~/.claude/skills && cp -Rn trips google-api ~/.claude/skills/
    ```
 
-   This doesn't overwrite files you already have there.
-3. Follow the setup steps in the skill's own README, then start a new Claude Code session.
+   For trips in **OpenAI Codex**:
+
+   ```bash
+   mkdir -p ~/.agents/skills && cp -Rn trips google-api ~/.agents/skills/
+   ```
+
+   For another agent, use the skills folder named in its documentation. This doesn't overwrite files you already have there.
+3. Follow the setup steps in the skill's own README, then start a new session.
 
 ## Reporting a problem
 Don't paste real emails, confirmation codes, `credentials.json`, token files or your data folders into an issue.
 Replace personal details with made-up ones first.
 
 ## License
-MIT, see [LICENSE](LICENSE). A personal project, not affiliated with Anthropic, Google or any other company named here.
+MIT, see [LICENSE](LICENSE). A personal project, not affiliated with Anthropic, OpenAI, Google or any other company named here.

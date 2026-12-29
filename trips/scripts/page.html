@@ -624,7 +624,7 @@ tfoot td { font-weight: 700; border-bottom: 0; font-family: var(--f-display); }
     const t = pick();
     rail(t);
     const main = document.getElementById('main');
-    if (!t) { main.innerHTML = '<p class="empty">No bookings yet. Run <span class="mono">/trips</span> in Claude Code to read your booking emails.</p>'; return; }
+    if (!t) { main.innerHTML = '<p class="empty">No bookings yet. Run the <span class="mono">trips</span> skill to read your booking emails.</p>'; return; }
     const nch = (D.changes || []).filter(c => c.trip === t.id && c.kind !== 'booked').length;
     const tabs = [['itinerary', 'Itinerary'], ['expenses', 'Expenses'], ['changes', 'Changes']].filter(x => !D.shared || x[0] === 'itinerary' || (D.prices && x[0] === 'expenses'));
     if (!tabs.some(x => x[0] === tab)) tab = 'itinerary';
