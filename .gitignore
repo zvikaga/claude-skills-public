@@ -1,0 +1,15 @@
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Credentials
+.env
+token*.json
+credentials*.json
+client_secret*.json
+accounts.json
+profile.json
+
+.DS_Store
