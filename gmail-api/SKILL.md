@@ -1,9 +1,15 @@
 ---
 name: gmail-api
 description: Gmail tasks for the user's Google account through their own Google API project and local Python — search mail, bulk-download attachments/receipts/invoices with an index, and custom work like labeling, archiving or analyzing many emails. Use when a task touches more than a handful of emails or needs the actual attachment files.
+argument-hint: "<what to find or do in Gmail> | help"
 ---
 
 # Gmail via the user's Google API project
+
+## help
+Argument `help`, or the user asks what this skill can do: show `references/help.md` as it is, in the user's language,
+then the default account from `$GOOGLE_API_HOME/accounts.json`, or "no default account saved". Stop there: no
+sign-in, no network, no changes.
 
 Shared setup, auth helper and troubleshooting: read `../google-api/README.md` (relative to this skill) first.
 If `$GOOGLE_API_HOME/README.md` (default `~/.config/google-api/README.md`) exists, read it too for this user's project details.
