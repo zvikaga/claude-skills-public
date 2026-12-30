@@ -1,10 +1,18 @@
 ---
 name: tax-refund-docs
 description: Yearly tax-refund paperwork for any country - collect donation receipts, insurance/pension annual reports and salary forms from one or more Gmail mailboxes and a Drive folder, sort them into per-year folders (PDF, short numbered names), move everything else in the folder to Drive trash, build a summary Excel and report likely-missing documents. Rules come from a file per country - Israel (section 46, Form 106) is included, others are drafted with the user from official sources. Use when the user asks to gather/sort/summarize tax receipts or tax-refund documents for given year(s), or invokes /tax-refund-docs.
-argument-hint: <years e.g. 2025, or 2024-25 for split tax years> <country> <Drive folder URL or ID> <gmail account(s)>
+argument-hint: <years e.g. 2025 or 2024-25> [country] [Drive folder] [gmail account(s)] | undo | help
 ---
 
 # Tax-refund documents for given years → Drive folder
+
+## help and undo
+- **help** (argument `help`, or the user asks what this skill can do): show `references/help.md` as it is, in the
+  user's language, then their saved settings from the profile (country, mailboxes, Drive folder), or "not set up yet".
+  Stop there: no sign-in, no email, no Drive.
+- **undo**: `$PY $S/apply.py --undo last --dry-run`, show the list, and after the user's OK run it without `--dry-run`.
+  It reverses the last run that changed something: moved and renamed files go back, trashed files are restored (within
+  30 days), copies the skill uploaded go to the trash. Report anything that failed. Another undo reverses the run before.
 
 ## Inputs
 - **Country** - whose tax rules apply. Ask if unknown; don't assume it from the user's language.
@@ -71,7 +79,7 @@ $PY $S/drive_pull.py --folder <ID> --work $W
 $PY $S/apply.py --folder <ID> --manifest $W/manifest.json --dry-run   # show the user, then run without --dry-run
 $PY $S/build_excel.py --manifest $W/manifest.json --out "$W/<excel name>" --folder <ID> \
     [--title <sheet key>=<title> ...] [--rtl] [--headers <year> <org> <sum>] [--total-label ..] [--unknown-note ..]
-$PY $S/apply.py --undo $W/moves.log                                   # revert moves/renames if needed
+$PY $S/apply.py --undo last --dry-run                                 # see "help and undo"
 ```
 apply.py refuses to run without a dry run of the same manifest, on files outside the folder, or on My Drive.
 Run collect/drive_pull in the background the first time (consent may open a browser).
@@ -166,5 +174,5 @@ show it to the user before the real run, and before trashing a document that may
 this folder (a scan the user uploaded, not something from Gmail) for another tax year, name it in
 that dry-run summary so they can pull it out first. Ask before re-sharing anything.
 
-When the user is done (undo needs `$W/moves.log`), offer to move `$W` to the Trash: it holds copies of their
+When the user is done, offer to move `$W` to the Trash: it holds copies of their
 receipts, insurance reports and salary forms.

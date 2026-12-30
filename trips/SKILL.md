@@ -1,7 +1,7 @@
 ---
 name: trips
 description: Travel itinerary, expenses and change alerts built from booking emails (flights, hotels, apartments, car rentals, trains, tours) in one or more Gmail mailboxes, plus itineraries given as an image - reads only new emails each run, keeps its state in a synced Drive folder, and publishes a private "Trip Book" page with past/current/upcoming trips, day-by-day timeline, booking details, costs in the home currency and a change log. Also generates the cloud listener (Apps Script) that emails alerts on new bookings, changes and cancellations. Turns an itinerary image or screenshot (attached or added on the page) into ordered stops with directions, fees, hours and weather. Use for /trips, "add this image/plan to my trip", "update my trips/itinerary", trip expenses, adding a mailbox, sharing a single trip, or setting up travel alerts.
-argument-hint: [image <path>] [add mailbox <address>] [since YYYY-MM-DD] [rebuild] [listener]
+argument-hint: [image <path>] [add mailbox <address>] [since YYYY-MM-DD] [rebuild] [listener] | help
 ---
 
 # Trips: itinerary, expenses, change alerts
@@ -35,6 +35,11 @@ the data dir, ask the user to allow them; don't move the data elsewhere.
 2. Ask for the Gmail address(es), home currency, home airport code(s) and how far back to read (default: a year).
 3. `$PY $S/trips.py init --account <address> --currency <CUR> --since <YYYY-MM-DD>`, then set `home_airports`
    in `config.json`. Then do a normal run.
+
+## help
+Argument `help`, or the user asks what this skill can do: show `references/help.md` as it is, in the user's language,
+then the output of `trips.py status` as their settings, or "not set up yet" without a `config.json`. Stop there: no
+sign-in, no email, no page update.
 
 ## Inputs (config.json)
 Set with `init`, or edit the file then run `push`. Never guess an address.

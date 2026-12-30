@@ -5,7 +5,7 @@ logged so it can be undone (trash is recoverable for 30 days; nothing is deleted
 
 Usage:
   apply.py --folder <ID> --manifest manifest.json [--dry-run]
-  apply.py --undo DIR/moves.log
+  apply.py --undo last [--dry-run]      # or the path of a log in ~/.config/tax-refund-docs/runs/
 
 manifest.json:
   {"country": "israel",      # file name in countries/
@@ -37,6 +37,7 @@ import json
 import re
 import sys
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -46,6 +47,7 @@ from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload  # noqa: E
 
 PDF = "application/pdf"
 GOOGLE_NATIVE = "application/vnd.google-apps"
+RUNS = Path.home() / ".config" / "tax-refund-docs" / "runs"  # one log per run, for undo
 
 
 def clean(name, maxlen=40):
@@ -147,25 +149,47 @@ def check_scope(svc, folder, work, files):
             sys.exit(f"{it['src']} is outside the tax folder / work folder - nothing was changed")
 
 
-def undo(svc, log):
-    entries = [json.loads(l) for l in Path(log).read_text(encoding="utf-8").splitlines() if l.strip()]
+def undo(svc, which, dry):
+    """Reverse one run, newest change first. Entries that fail stay in the log, so undo can be run again."""
+    if which == "last":
+        logs = sorted(RUNS.glob("*.log"))
+        if not logs:
+            sys.exit("Nothing to undo: no earlier run is recorded on this computer")
+        log = logs[-1]
+    else:
+        log = Path(which)
+    entries = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
+    print(f"{'DRY RUN - ' if dry else ''}undo {len(entries)} changes from {log.stem}")
+    failed = []
     for e in reversed(entries):
+        old = e.get("old_name") or e["name"]
         if e["op"] == "move":
-            kw = {"body": {"name": e["old_name"]}} if e.get("old_name") else {}
+            what, kw = f"move back   {e.get('new_name') or e['name']}  ->  {old}", {}
+            if e.get("old_name"):
+                kw["body"] = {"name": e["old_name"]}
             if e["old_parent"] != e["new_parent"]:
                 kw.update(addParents=e["old_parent"], removeParents=e["new_parent"])
-            svc.files().update(fileId=e["id"], fields="id", supportsAllDrives=True, **kw).execute(num_retries=8)
-            print("restored", e.get("old_name") or e["name"])
         elif e["op"] == "trash":
-            svc.files().update(fileId=e["id"], body={"trashed": False}, fields="id",
-                               supportsAllDrives=True).execute(num_retries=8)
-            print("restored from trash", e["name"])
+            what, kw = f"restore     {old}", {"body": {"trashed": False}}
         elif e["op"] == "unlink":
-            svc.files().update(fileId=e["id"], addParents=e["old_parent"], fields="id",
-                               supportsAllDrives=True).execute(num_retries=8)
-            print("put back in the folder", e["name"])
-        else:
-            print("uploaded file left in place (delete it by hand if unwanted):", e["name"])
+            what, kw = f"put back    {old}", {"addParents": e["old_parent"]}
+        else:  # a copy this skill uploaded
+            what, kw = f"trash copy  {old}", {"body": {"trashed": True}}
+        print(what)
+        if dry:
+            continue
+        try:
+            svc.files().update(fileId=e["id"], fields="id", supportsAllDrives=True, **kw).execute(num_retries=8)
+        except HttpError as err:
+            print(f"!! failed: {old} ({err.status_code})")
+            failed.insert(0, e)
+    if dry:
+        return
+    if failed:
+        log.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in failed), encoding="utf-8")
+        sys.exit(f"{len(failed)} of {len(entries)} changes could not be undone; run undo again to retry them")
+    log.rename(log.with_suffix(".undone"))
+    print("Done. Empty year folders and the Excel are left in place.")
 
 
 def main():
@@ -173,11 +197,11 @@ def main():
     ap.add_argument("--folder")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--undo")
+    ap.add_argument("--undo", metavar="last|LOG")
     a = ap.parse_args()
     svc = get_service("drive", "v3", ["drive"])
     if a.undo:
-        return undo(svc, a.undo)
+        return undo(svc, a.undo, a.dry_run)
 
     raw = a.manifest.read_bytes()
     man = json.loads(raw)
@@ -206,11 +230,15 @@ def main():
             existing[target] = names_in(svc, target)
         return name in existing[target]
 
-    log = None if a.dry_run else open(a.manifest.parent / "moves.log", "a", encoding="utf-8")
+    log_file = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}.log"
+
+    def write_log(line):  # created on the first change, so a run that changes nothing isn't "the last run"
+        RUNS.mkdir(parents=True, exist_ok=True)
+        with open(log_file, "a", encoding="utf-8") as fh:
+            fh.write(line)
 
     def record(**e):
-        log.write(json.dumps(e, ensure_ascii=False) + "\n")
-        log.flush()
+        write_log(json.dumps(e, ensure_ascii=False) + "\n")
 
     def move(meta, target, label, new_name=None):
         old = meta["parents"][0]

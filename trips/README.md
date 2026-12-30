@@ -30,6 +30,8 @@ So far the skill has only been used with Claude Code. Support for other agents i
 **Claude Code:** if publishing the page is refused because of file access, add your data folder
 (`~/Library/Application Support/trips`) to `permissions.additionalDirectories` in `~/.claude/settings.json`.
 
+Type `/trips help` for the list of things it can do.
+
 ## Good to know
 - Google shows an "unverified app" screen, because the app is your own project. In Google's Testing mode you
   sign in again about once a week.

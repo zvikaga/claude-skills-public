@@ -45,6 +45,13 @@ reports are welcome.
 Optional: to avoid being asked each time, copy [profile.example.json](profile.example.json) to
 `~/.config/tax-refund-docs/profile.json` and fill it in.
 
+## Commands
+- `/tax-refund-docs help` lists what you can type and your saved settings. It changes nothing.
+- `/tax-refund-docs undo` reverses the last run's changes in Drive, after showing you the list. Files in the trash can
+  be restored for 30 days. The log it needs is kept in `~/.config/tax-refund-docs/runs/` on your computer.
+
+In another agent, ask in words, for example "undo the last tax-refund-docs run".
+
 ## Good to know
 - **Google permissions:** Gmail is read-only. Drive needs full access, because the skill also has to see files that
   you or others uploaded. Its script for moving and trashing files only accepts files inside the folder you chose.
