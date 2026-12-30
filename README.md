@@ -7,6 +7,8 @@ its own folder, and its README says what works where.
 | Skill | What it does | Needs |
 |---|---|---|
 | [trips](trips/README.md) | Builds a private itinerary, costs and change log from your travel booking emails | `google-api`, Gmail, macOS |
+| [tax-receipts](tax-receipts/README.md) | Gathers Israeli tax-refund documents from Gmail and Drive into yearly folders with a summary Excel | `gmail-api`, `google-api`, Gmail, Drive, macOS |
+| [gmail-api](gmail-api/SKILL.md) | Searches Gmail and downloads attachments in bulk; used by tax-receipts | `google-api`, Gmail |
 
 [google-api](google-api/README.md) is not a skill. It is the Google sign-in code that skills share.
 
@@ -24,6 +26,8 @@ its own folder, and its README says what works where.
    ```bash
    mkdir -p ~/.agents/skills && cp -Rn trips google-api ~/.agents/skills/
    ```
+
+   For tax-receipts, use `tax-receipts gmail-api google-api` instead of `trips google-api` in the same command.
 
    For another agent, use the skills folder named in its documentation. This doesn't overwrite files you already have there.
 3. Follow the setup steps in the skill's own README, then start a new session.
