@@ -9,6 +9,7 @@ Usage:
 
 manifest.json:
   {"country": "israel",      # file name in countries/
+   "years": ["2024", "2025"], # the tax years of this run; folders of other years are never touched
    "files": [
      {"src": "drive:<fileId>", "dest": "2024", "org": "<organization as in rows>", "reason": "..."},
      {"src": "local:/abs/path.html", "dest": "2025", "org": "<organization>", "reason": "..."},
@@ -29,6 +30,7 @@ Uploads are skipped when a file with the same name is already in the destination
 
 Safety: nothing runs unless this exact manifest had a --dry-run first; Drive files must be inside
 --folder, local files inside the manifest's folder; My Drive or a whole shared drive is refused.
+The folder of a year that is not in "years" is protected: nothing in it is trashed or renamed.
 """
 import argparse
 import hashlib
@@ -41,7 +43,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import FOLDER_MIME, YEAR, check_rows, get_service, load_country, report_order, to_pdf  # noqa: E402
+from common import FOLDER_MIME, YEAR, check_rows, get_service, load_country, report_order, to_pdf, year_span  # noqa: E402
 from googleapiclient.errors import HttpError  # noqa: E402
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload  # noqa: E402
 
@@ -121,16 +123,30 @@ def download(svc, meta, outdir: Path) -> Path:
     return dest
 
 
-def check_scope(svc, folder, work, files):
-    """Stop before any change if the manifest reaches outside the folder or the work dir."""
+def check_scope(svc, folder, work, files, years):
+    """Stop before any change if the manifest reaches outside the folder or the work dir, or would
+    trash something from the folder of a year this run is not about."""
     top = svc.files().get(fileId=folder, fields="id,name,mimeType,driveId", supportsAllDrives=True).execute(num_retries=8)
     my_drive = svc.files().get(fileId="root", fields="id").execute(num_retries=8)["id"]
     if top["mimeType"] != FOLDER_MIME or top["id"] in (my_drive, top.get("driveId")):
         sys.exit("--folder must be a folder of its own for the tax documents, not My Drive or a whole shared drive")
-    parents = {}
+    parents, page = {}, None
+    other_years = {}
+    while True:
+        r = svc.files().list(q=f"'{top['id']}' in parents and trashed=false and mimeType='{FOLDER_MIME}'",
+                             fields="nextPageToken, files(id,name,mimeType)", pageSize=1000, pageToken=page,
+                             supportsAllDrives=True, includeItemsFromAllDrives=True).execute(num_retries=8)
+        other_years.update({f["id"]: f["name"] for f in r["files"] if f["mimeType"] == FOLDER_MIME
+                            and YEAR.fullmatch(f["name"].strip()) and f["name"].strip() not in years})
+        page = r.get("nextPageToken")
+        if not page:
+            break
 
-    def inside(fid):
+    def inside(fid, dest):
         for _ in range(50):
+            if fid in other_years and dest not in years:
+                sys.exit(f"{other_years[fid]} is not one of this run's years ({', '.join(years)}): leave its folder "
+                         "out of the manifest - nothing was changed")
             if fid not in parents:
                 m = svc.files().get(fileId=fid, fields="parents", supportsAllDrives=True).execute(num_retries=8)
                 parents[fid] = (m.get("parents") or [None])[0]
@@ -142,7 +158,7 @@ def check_scope(svc, folder, work, files):
     for it in files:
         kind, ref = it["src"].split(":", 1)
         if kind == "drive":
-            ok = inside(ref)
+            ok = inside(ref, it["dest"])
         else:
             ok = kind == "local" and Path(ref).resolve().is_relative_to(work.resolve())
         if not ok:
@@ -209,8 +225,16 @@ def main():
     digest = hashlib.sha256(a.folder.encode() + b"\0" + raw).hexdigest()
     if not a.dry_run and (not seen.exists() or seen.read_text() != digest):
         sys.exit("Run --dry-run on this manifest first and show the user the result")
-    check_scope(svc, a.folder, a.manifest.parent, man["files"])
     country = load_country(man.get("country"))
+    years = [str(y) for y in man.get("years") or []]
+    if not years:
+        sys.exit('manifest needs "years": the tax years of this run')
+    for y in years:
+        year_span(y, country)
+    for it in man["files"]:
+        if it["dest"] not in ("root", "trash") and it["dest"] not in years:
+            sys.exit(f"{it['src']}: dest '{it['dest']}' must be root, trash or one of this run's years")
+    check_scope(svc, a.folder, a.manifest.parent, man["files"], years)
     check_rows(man.get("rows", []), country)
     encoding = country.get("legacy_encoding", "cp1252")
     bases, warns = plan_names(man["files"], man.get("rows", []), country)

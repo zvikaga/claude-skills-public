@@ -8,8 +8,9 @@ It only organizes documents. It doesn't file anything with the tax authority, an
 results, especially the amounts and years, before you submit them.
 
 ## Before you start: it cleans the Drive folder
-Use a Drive folder kept **only** for these documents. Anything in it that doesn't belong to the years you ask for is
-moved to Drive's trash, where you can restore it for 30 days. You first get a list of every change, and nothing is
+Use a Drive folder kept **only** for these documents. Loose files in it that don't belong to the years you ask for are
+moved to Drive's trash, where you can restore them for 30 days. Folders of other years, such as `2024` when you ask
+for 2025, are never touched. You first get a list of every change, and nothing is
 deleted permanently. My Drive itself is refused.
 
 ## Countries

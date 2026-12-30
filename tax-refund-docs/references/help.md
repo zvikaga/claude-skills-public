@@ -11,6 +11,6 @@
 You can add the country, Drive folder link and Gmail addresses after the years. What you leave out comes from your saved settings, or you are asked.
 
 **Good to know**
-- Use a Drive folder kept only for these documents: anything unrelated in it goes to Drive's trash, where it can be restored for 30 days. You see the full list before anything changes.
+- Use a Drive folder kept only for these documents: loose files that don't belong to the years you ask for go to Drive's trash, where they can be restored for 30 days. Folders of other years are never touched. You see the full list before anything changes.
 - Israel is included. For another country, the rules are drafted with you from the tax authority's website first.
 - It organizes documents. It doesn't file anything and isn't tax advice.

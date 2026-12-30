@@ -19,7 +19,8 @@ argument-hint: <years e.g. 2025 or 2024-25> [country] [Drive folder] [gmail acco
 - **Years** - one or more tax years: `2025`, or `2024-25` where the tax year spans two calendar years.
 - **Drive folder** - URL `.../folders/<ID>` or the ID. It must be a folder kept only for these documents (never
   My Drive itself). On the first run on a folder, tell the user what the next line means and get their OK. Results go here: `<year>/`, salary forms at the top level, the Excel - and nothing else.
-  Everything in the folder that isn't a document for a requested year is moved to Drive's trash.
+  Loose files in it that aren't a document for a requested year are moved to Drive's trash. **Folders of other years
+  (`2023/`, `2024/`) are finished work and are never touched**, nor are the salary forms and Excel that belong to them.
 - **Gmail accounts** - one or more mailboxes to search (e.g. both spouses).
 
 Resolve each input from the arguments first, then from the optional profile
@@ -94,18 +95,18 @@ other), organization, **date**, amount, payer.
 Rules:
 1. **Get the year right**: use the date the country file names (usually when the money was paid), not the issue date.
    A receipt issued in January for last year's payments belongs to last year. Tell the user about each such case.
-2. Documents that count for a requested year → that year's folder. Everything else → `trash`:
-   other years, duplicates (identical bytes or same receipt number - keep one), thank-you /
+2. Documents that count for a requested year → that year's folder. Everything else outside the folders of
+   other years → `trash`: loose documents of other years, duplicates (identical bytes or same receipt number - keep one), thank-you /
    confirmation emails that repeat an existing receipt (crowdfunding platforms, "payment succeeded"
    messages), marketing, ordinary purchases, images that aren't receipts.
 3. **Annual beats monthly**: if an organization has an annual/consolidated receipt for a year
    (or one receipt listing a year of standing-order payments), its monthly
    receipts for that year → trash. One-time donations not listed in the annual one stay.
 4. **Yearly reports** (insurance, pension, savings) go to the year they cover, never the file name or download date.
-5. **Salary forms** stay at the top level of the folder; not in the Excel. Report missing ones
+5. **Salary forms** stay at the top level of the folder, those of other years too; not in the Excel. Report missing ones
    (per employer, per spouse, per year).
 6. Excel files and helper folders from earlier runs (including an old `excluded/` folder) →
-   `trash`. The Excel with the current name is not listed - build_excel.py replaces its contents.
+   `trash`, except an Excel that covers a year not in this run: that stays. The Excel with the current name is not listed - build_excel.py replaces its contents.
 7. **File names are not evidence** - people name scans by upload date. Use the date inside the
    document (apply.py renames every kept file anyway).
 8. Link-only receipts whose link expired: keep the email in the year folder, sum = null, tell the user.
@@ -115,7 +116,7 @@ Rules:
 manifest.json (one entry per file to move or upload - include every file kept in a year folder,
 also ones already in place, so they all get converted, renamed and numbered):
 ```json
-{"country": "israel",
+{"country": "israel", "years": ["2024", "2025"],
  "files": [{"src": "drive:<id>", "dest": "2024", "org": "<organization>", "reason": "annual receipt 2024"},
            {"src": "local:<abs path under $W>", "dest": "2025", "org": "<organization>", "reason": "..."},
            {"src": "drive:<id>", "dest": "root", "name": "Form 106 2024 <employer>", "reason": "..."},
@@ -124,8 +125,8 @@ also ones already in place, so they all get converted, renamed and numbered):
            {"sheet": "insurance", "year": 2024, "org": "<insurer - policy>", "sum": 661.21, "note": "split by insured"},
            {"sheet": "donations", "year": 2025, "org": "<organization>", "sum": null, "note": "link expired"}]}
 ```
-`country` is the file name in `countries/`, `sheet` a key from its `sheets`. `dest` is a tax year (as in "Years"), `root`, or `trash`. Every Drive file in the folder gets an entry (the Excel
-aside), so nothing unrelated is left behind; local Gmail files that don't belong are simply not
+`years` are the tax years the user asked for. `country` is the file name in `countries/`, `sheet` a key from its `sheets`. `dest` is a tax year (as in "Years"), `root`, or `trash`. Every Drive file in the folder gets an entry (the current
+Excel and everything kept for other years aside; apply.py refuses to trash or rename in another year's folder), so nothing unrelated is left behind; local Gmail files that don't belong are simply not
 listed. Use one spelling per organization so rows aggregate.
 Everything the user reads is in their language (the profile's titles show which): organization
 names, file names, row notes, and the Excel headers/total label via `--headers`, `--total-label`,
@@ -167,7 +168,7 @@ Search the mailboxes for each gap (sender, and the searches in the country file)
 Report: folder link, per-year totals, trashed files grouped by reason, blank sums, judgment calls,
 and the gap list with what to ask whom.
 
-**Trash, never delete.** Documents unrelated to the requested tax years are removed from the folder
+**Trash, never delete.** Loose documents unrelated to the requested tax years are removed from the folder
 rather than parked in a helper folder. `dest: trash` moves them to Drive's trash, where they stay recoverable for 30 days, and `apply.py --undo`
 restores them. Never delete permanently or empty the trash. The dry run lists every `trash` line -
 show it to the user before the real run, and before trashing a document that may exist only in
