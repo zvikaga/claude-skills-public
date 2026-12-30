@@ -1,0 +1,24 @@
+{
+  "country": "israel",
+  "accounts": [
+    "you@example.com",
+    "spouse@example.com"
+  ],
+  "drive_folder": "<Drive folder ID>",
+  "excel_name": "Tax summary {years}.xlsx",
+  "sheet_titles": {
+    "donations": "Donations",
+    "insurance": "Insurance & Pension"
+  },
+  "rtl": false,
+  "headers": [
+    "Year",
+    "Organization",
+    "Sum"
+  ],
+  "total_label": "Total",
+  "unknown_note": "Amount unknown.",
+  "exclude_senders": [
+    "noisy.example"
+  ]
+}

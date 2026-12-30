@@ -1,6 +1,11 @@
-"""Shared helpers for the tax-receipts scripts: Google services, text extraction, page rendering."""
+"""Shared helpers for the tax-refund-docs scripts: Google services, country settings, text extraction,
+page rendering.
+
+common.py <country>   checks a country file and prints what the scripts will use
+"""
 import html
 import ipaddress
+import json
 import os
 import re
 import socket
@@ -8,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from collections import OrderedDict
+from datetime import date
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -17,12 +23,57 @@ from gauth import get_service  # noqa: E402,F401
 os.umask(0o077)  # everything written here is private tax paperwork: readable by this user only
 
 FOLDER_MIME = "application/vnd.google-apps.folder"
-SHEETS = ("donations", "insurance")  # order of the sheets in the Excel
+# The user's own country files come first, so updating the skill never overwrites them
+COUNTRY_DIRS = [Path.home() / ".config" / "tax-refund-docs" / "countries", Path(__file__).resolve().parents[1] / "countries"]
+YEAR = re.compile(r"\d{4}(-\d{2})?")  # "2025", or "2024-25" where the tax year spans two calendar years
 BROWSERS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
             "/Applications/Chromium.app/Contents/MacOS/Chromium",
             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
             "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".tif", ".tiff", ".gif", ".bmp", ".webp"}
+
+
+def load_country(name):
+    """Settings of one country (countries/<name>.json), checked so a mistake stops here and not halfway."""
+    if not re.fullmatch(r"[a-z][a-z0-9_-]*", name or ""):
+        sys.exit("Say which country, by its file name in countries/, e.g. israel")
+    path = next((d / f"{name}.json" for d in COUNTRY_DIRS if (d / f"{name}.json").exists()), None)
+    if not path:
+        sys.exit(f"No country file for '{name}'. Create {COUNTRY_DIRS[0] / name}.json from countries/_template.json")
+    try:
+        c = json.loads(path.read_text(encoding="utf-8"))
+        assert c["status"] in ("used", "draft"), 'status must be "used" or "draft"'
+        date.fromisoformat(f"2024-{c['tax_year_start']}")
+        assert 0 <= int(c["late_months"]) <= 12, "late_months must be 0-12"
+        assert c["keywords"] and all(isinstance(k, str) and k and '"' not in k for k in c["keywords"]), "keywords"
+        assert c["sheets"] and all(s["key"] and s["title"] for s in c["sheets"]), "sheets need key and title"
+        assert isinstance(c["currency_format"], str), "currency_format"
+        "".encode(c.get("legacy_encoding", "cp1252"))
+        for l in c.get("links", []):
+            assert re.fullmatch(r"([a-z0-9-]+\.)+[a-z]{2,}", l["domain"]), f"bad link domain {l['domain']!r}"
+            assert l["path"].startswith("/"), f"link path must start with / ({l['domain']})"
+        for r in c.get("rewrites", []):
+            re.compile(r["match"])
+            assert r["url"].startswith("https://"), "rewrites must give an https address"
+    except (AssertionError, KeyError, ValueError, TypeError, LookupError, re.error) as e:
+        sys.exit(f"{path}: {type(e).__name__} {e}")
+    c["file"] = str(path)
+    return c
+
+
+def year_span(label, country):
+    """(first day, first day after) of a tax year written "2025" or "2024-25"."""
+    m = YEAR.fullmatch(label)
+    split = country["tax_year_start"] != "01-01"
+    if not m or bool(m[1]) != split or (split and int(label[5:]) != (int(label[:4]) + 1) % 100):
+        sys.exit(f"Tax year '{label}': write it as {'2024-25' if split else '2025'} for this country")
+    y = int(label[:4])
+    return tuple(date.fromisoformat(f"{n}-{country['tax_year_start']}") for n in (y, y + 1))
+
+
+def add_months(d, n):
+    y, m = divmod(d.month - 1 + n, 12)
+    return date(d.year + y, m + 1, min(d.day, 28)) if n else d
 
 
 def extract_text(path: Path) -> str:
@@ -59,7 +110,7 @@ def looks_garbled(text: str) -> bool:
     t = text.strip()
     if len(t) < 150:
         return True
-    words = re.findall(r"[֐-׿A-Za-z]{2,}", t)
+    words = re.findall(r"[^\W\d_]{2,}", t)
     return len(words) < 20 or t.count("0") > len(t) * 0.15
 
 
@@ -67,20 +118,28 @@ def aggregate(rows, sheet):
     """Manifest rows of one sheet as the Excel lists them: [((year, org), (sum, notes)), ...],
     same year/org summed, sorted by year then largest sum first."""
     agg = OrderedDict()
-    for r in (r for r in rows if r.get("sheet", "donations") == sheet):
-        k = (int(r["year"]), r["org"])
+    for r in (r for r in rows if r["sheet"] == sheet):
+        k = (str(r["year"]), r["org"])
         s, notes = agg.get(k, (0.0, []))
         s = None if (s is None or r.get("sum") is None) else s + float(r["sum"])
         agg[k] = (s, notes + ([r["note"]] if r.get("note") else []))
     return sorted(agg.items(), key=lambda kv: (kv[0][0], -(kv[1][0] or 0)))
 
 
-def report_order(rows):
+def check_rows(rows, country):
+    keys = [s["key"] for s in country["sheets"]]
+    for r in rows:
+        if r.get("sheet") not in keys:
+            sys.exit(f"row '{r.get('org')}': sheet must be one of {', '.join(keys)}")
+        year_span(str(r["year"]), country)
+
+
+def report_order(rows, country):
     """{(year, org): n} - the organization's line number within its year in the Excel
-    (donations first, then insurance). Used to number the files in the year folders."""
+    (sheets in the country file's order). Used to number the files in the year folders."""
     pos, count = {}, {}
-    for sheet in SHEETS:
-        for (year, org), _ in aggregate(rows, sheet):
+    for sheet in country["sheets"]:
+        for (year, org), _ in aggregate(rows, sheet["key"]):
             if (year, org) not in pos:
                 count[year] = count.get(year, 0) + 1
                 pos[(year, org)] = count[year]
@@ -170,7 +229,7 @@ def _html_to_pdf(src: Path, out: Path) -> bool:
     return _is_pdf(out)
 
 
-def to_pdf(src: Path, outdir: Path) -> Path | None:
+def to_pdf(src: Path, outdir: Path, legacy="cp1252") -> Path | None:
     """A PDF version of a receipt file, or None when it can't be converted.
     Goes by content, not extension: receipt systems send HTML pages named .doc/.xls, which Google
     Docs and Drive preview refuse to open."""
@@ -193,7 +252,7 @@ def to_pdf(src: Path, outdir: Path) -> Path | None:
             try:
                 text = data.decode("utf-8")
             except UnicodeDecodeError:
-                text = data.decode("cp1255", errors="replace")  # old Israeli receipt systems
+                text = data.decode(legacy, errors="replace")  # old receipt systems
             if not is_html:
                 text = f'<pre dir="auto" style="white-space:pre-wrap;font:13px sans-serif">{html.escape(text)}</pre>'
             tmp.write_text(_lock_html(text), encoding="utf-8")
@@ -210,3 +269,8 @@ def to_pdf(src: Path, outdir: Path) -> Path | None:
     finally:
         tmp.unlink(missing_ok=True)
     return None
+
+
+if __name__ == "__main__":
+    conf = load_country(sys.argv[1] if len(sys.argv) > 1 else "")
+    print(json.dumps(conf, ensure_ascii=False, indent=1))

@@ -8,13 +8,14 @@ Usage:
   apply.py --undo DIR/moves.log
 
 manifest.json:
-  {"files": [
+  {"country": "israel",      # file name in countries/
+   "files": [
      {"src": "drive:<fileId>", "dest": "2024", "org": "<organization as in rows>", "reason": "..."},
      {"src": "local:/abs/path.html", "dest": "2025", "org": "<organization>", "reason": "..."},
      {"src": "drive:<fileId>", "dest": "root", "name": "Form 106 2024 <employer>", "reason": "..."},
      {"src": "drive:<folderId>", "dest": "trash", "reason": "old helper folder"}],
    "rows": [...]}            # rows are used by build_excel.py and for the file numbering here
-dest is a year ("2024"), "root", or "trash". Year folders are created under --folder when missing.
+dest is a tax year ("2024", or "2024-25"), "root", or "trash". Year folders are created under --folder when missing.
 "trash" moves a Drive file/folder to Drive's trash; one the signed-in account may not trash
 (someone else's upload) is taken out of the folder instead and stays in its owner's Drive.
 
@@ -39,7 +40,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import FOLDER_MIME, get_service, report_order, to_pdf  # noqa: E402
+from common import FOLDER_MIME, YEAR, check_rows, get_service, load_country, report_order, to_pdf  # noqa: E402
 from googleapiclient.errors import HttpError  # noqa: E402
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload  # noqa: E402
 
@@ -52,10 +53,10 @@ def clean(name, maxlen=40):
     return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|\n\r\t]+', " ", name)).strip()[:maxlen].strip()
 
 
-def plan_names(files, rows):
+def plan_names(files, rows, country):
     """Base name (no extension) for every manifest file that is kept; None = keep the source name.
     Returns (list parallel to files, warnings)."""
-    order = report_order(rows)
+    order = report_order(rows, country)
     bases, warns = [], []
     for it in files:
         d = it["dest"]
@@ -63,8 +64,8 @@ def plan_names(files, rows):
             bases.append(None)
             continue
         org, n = it.get("org"), None
-        if d.isdigit() and org:
-            n = order.get((int(d), org))
+        if YEAR.fullmatch(d) and org:
+            n = order.get((d, org))
             if n is None:
                 warns.append(f"'{org}' has no {d} row in the Excel - file left unnumbered: {it['src']}")
         if n is not None:
@@ -185,7 +186,10 @@ def main():
     if not a.dry_run and (not seen.exists() or seen.read_text() != digest):
         sys.exit("Run --dry-run on this manifest first and show the user the result")
     check_scope(svc, a.folder, a.manifest.parent, man["files"])
-    bases, warns = plan_names(man["files"], man.get("rows", []))
+    country = load_country(man.get("country"))
+    check_rows(man.get("rows", []), country)
+    encoding = country.get("legacy_encoding", "cp1252")
+    bases, warns = plan_names(man["files"], man.get("rows", []), country)
     tmp = a.manifest.parent / "pdf"
     dests, existing = {}, {}
     n = Counter()
@@ -257,7 +261,7 @@ def main():
     for item, base in zip(man["files"], bases):
         kind, ref = item["src"].split(":", 1)
         label = item["dest"]
-        if label not in ("root", "trash") and not label.isdigit():
+        if label not in ("root", "trash") and not YEAR.fullmatch(label):
             sys.exit(f"unknown dest '{label}' for {item['src']} - use a year, root or trash")
         keep = label != "trash"
         if not keep and kind == "local":
@@ -277,7 +281,7 @@ def main():
                 print(f"to PDF {meta['name']}  ->  {label}/{stem}.pdf  (original -> trash)")
                 n["converted"] += 1
             else:  # not a PDF: put a PDF copy in place, trash the original
-                pdf = to_pdf(download(svc, meta, tmp), tmp)
+                pdf = to_pdf(download(svc, meta, tmp), tmp, encoding)
                 if pdf:
                     upload(pdf, target, label, stem + ".pdf")
                     trash(meta, "replaced by its PDF")
@@ -289,7 +293,7 @@ def main():
         else:
             path = Path(ref)
             stem = base or clean(path.stem, 80)
-            pdf = path if a.dry_run else to_pdf(path, tmp)
+            pdf = path if a.dry_run else to_pdf(path, tmp, encoding)
             if pdf:
                 n["converted"] += path.suffix.lower() != ".pdf"
                 upload(pdf, target, label, stem + ".pdf")

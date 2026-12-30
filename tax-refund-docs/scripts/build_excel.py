@@ -3,13 +3,14 @@
 contents of a same-named file there, so the link stays the same).
 
 Usage: build_excel.py --manifest manifest.json --out "DIR/<name>.xlsx" [--folder <ID>]
-                      [--donations-title "..."] [--insurance-title "..."] [--rtl]
+                      [--title SHEET="..." ...] [--rtl]
                       [--headers YEAR ORG SUM] [--total-label "..."] [--unknown-note "..."]
 
-manifest rows: [{"sheet": "donations"|"insurance", "year": 2024, "org": "...", "sum": 180.0 | null,
-                 "note": "optional cell comment"}, ...]
+manifest: {"country": "israel", "rows": [{"sheet": "<sheet key>", "year": 2024, "org": "...",
+           "sum": 180.0 | null, "note": "optional cell comment"}, ...]}
+Sheets, their order, default titles and the currency come from the country file.
 Rows with the same sheet/year/org are summed (monthly receipts -> one line); notes are joined.
-A null sum stays blank (amount unknown). Donations get per-year SUMIF totals.
+A null sum stays blank (amount unknown). Sheets marked "totals" get a total per year.
 Lines are ordered by year, then largest sum first; apply.py numbers the files in the same order.
 """
 import argparse
@@ -22,10 +23,9 @@ from openpyxl.comments import Comment
 from openpyxl.styles import Font
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import aggregate, get_service  # noqa: E402
+from common import aggregate, check_rows, get_service, load_country  # noqa: E402
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-FMT = '#,##0.##" ₪"'
 
 
 def main():
@@ -33,41 +33,46 @@ def main():
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--folder", help="Drive folder to put the Excel in (top level)")
-    ap.add_argument("--donations-title", default="Donations")
-    ap.add_argument("--insurance-title", default="Insurance & Pension")
+    ap.add_argument("--title", action="append", default=[], metavar="SHEET=TITLE", help="sheet title in the user's language")
     ap.add_argument("--rtl", action="store_true", help="right-to-left sheets (Hebrew/Arabic)")
     ap.add_argument("--headers", nargs=3, default=["Year", "Organization", "Sum"], metavar=("YEAR", "ORG", "SUM"),
                     help="column headers, in the user's language")
     ap.add_argument("--total-label", default="Total", help='label of the per-year total lines, e.g. סה"כ')
     ap.add_argument("--unknown-note", default="Amount unknown.", help="cell comment for a blank sum without a note")
     a = ap.parse_args()
-    rows = json.loads(a.manifest.read_text(encoding="utf-8"))["rows"]
+    man = json.loads(a.manifest.read_text(encoding="utf-8"))
+    rows, country = man["rows"], load_country(man.get("country"))
+    check_rows(rows, country)
+    fmt, titles = country["currency_format"], dict(t.split("=", 1) for t in a.title)
+    if set(titles) - {s["key"] for s in country["sheets"]}:
+        sys.exit(f"--title: unknown sheet in {', '.join(titles)}")
 
     wb = Workbook()
     wb.remove(wb.active)
-    for key, title in {"donations": a.donations_title, "insurance": a.insurance_title}.items():
-        agg = aggregate(rows, key)
+    for sheet in country["sheets"]:
+        agg = aggregate(rows, sheet["key"])
         if not agg:
             continue
-        ws = wb.create_sheet(title)
+        ws = wb.create_sheet(titles.get(sheet["key"], sheet["title"]))
         ws.sheet_view.rightToLeft = a.rtl
         ws.append(a.headers)
         for c in ws[1]:
             c.font = Font(bold=True)
         for (year, org), (s, notes) in agg:
-            ws.append([year, org, s])
+            ws.append([int(year) if year.isdigit() else year, org, s])
             ws.cell(ws.max_row, 2).data_type = "s"  # text, even if a sender's name starts like a formula
-            ws.cell(ws.max_row, 3).number_format = FMT
+            ws.cell(ws.max_row, 3).number_format = fmt
             if notes or s is None:
-                ws.cell(ws.max_row, 3).comment = Comment("\n".join(notes) or a.unknown_note, "tax-receipts")
-        if key == "donations":
-            n = ws.max_row
+                ws.cell(ws.max_row, 3).comment = Comment("\n".join(notes) or a.unknown_note, "tax-refund-docs")
+        if sheet.get("totals"):
+            lines = [k[0] for k, _ in agg]
             ws.append([])
-            for y in sorted({k[0] for k, _ in agg}):
-                ws.append([y, f"{a.total_label} {y}", f"=SUMIF(A2:A{n},{y},C2:C{n})"])
+            for y in sorted(set(lines)):  # lines are sorted by year, so each year is one block
+                top = lines.index(y) + 2
+                ws.append([int(y) if y.isdigit() else y, f"{a.total_label} {y}", f"=SUM(C{top}:C{top + lines.count(y) - 1})"])
                 for c in ws[ws.max_row]:
                     c.font = Font(bold=True)
-                ws.cell(ws.max_row, 3).number_format = FMT
+                ws.cell(ws.max_row, 3).number_format = fmt
         ws.column_dimensions["A"].width = 8
         ws.column_dimensions["B"].width = 60
         ws.column_dimensions["C"].width = 14

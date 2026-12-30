@@ -1,0 +1,24 @@
+{
+ "country": "<name>",
+ "status": "draft",
+ "tax_year_start": "MM-DD",
+ "late_months": 3,
+ "currency_format": "#,##0.00",
+ "legacy_encoding": "cp1252",
+ "keywords": [
+  "receipt",
+  "invoice",
+  "donation",
+  "annual statement",
+  "tax certificate"
+ ],
+ "sheets": [
+  {
+   "key": "donations",
+   "title": "Donations",
+   "totals": true
+  }
+ ],
+ "links": [],
+ "rewrites": []
+}
