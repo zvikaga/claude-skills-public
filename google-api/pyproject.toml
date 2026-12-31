@@ -1,0 +1,39 @@
+# Builds gauth.py, unchanged, as the package skills-gauth (import skills_gauth). Not "gauth": on PyPI that name belongs to
+# someone else. Release: see "Releasing skills-gauth" in the repository's README.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skills-gauth"
+version = "0.1.0"
+description = "Google sign-in for agent skills and small scripts: one local token per scope set and account"
+readme = { content-type = "text/markdown", text = """
+Google sign-in for agent skills and small scripts that use your own Google Cloud project.
+
+```python
+from skills_gauth import get_service
+gmail = get_service("gmail", "v1", ["gmail.readonly"])
+```
+
+The first call opens Google's consent page in the browser. Tokens stay on your computer, in `~/.config/google-api` or
+`$GOOGLE_API_HOME`: one file per set of scopes and account. The package sends nothing anywhere except to Google.
+
+[Setup and help](https://github.com/zvikaga/claude-skills-public/blob/main/google-api/README.md). A personal project, not
+affiliated with Google.
+""" }
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["google-api-python-client>=2.100", "google-auth>=2.23", "google-auth-oauthlib>=1.1"]
+
+[project.urls]
+Source = "https://github.com/zvikaga/claude-skills-public/tree/main/google-api"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"gauth.py" = "skills_gauth/__init__.py"
+"README.md" = "skills_gauth/README.md"
+"accounts.example.json" = "skills_gauth/accounts.example.json"
+"../LICENSE" = "skills_gauth/LICENSE"

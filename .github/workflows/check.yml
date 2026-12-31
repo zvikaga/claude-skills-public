@@ -14,6 +14,25 @@ jobs:
         run: python3 tools/build_trips_plugin.py --check
       - name: the demo builds
         run: TRIPS_HOME="$RUNNER_TEMP/trips" python3 plugins/trips/skills/trips/scripts/trips.py demo
+  gauth:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: build and install the package
+        run: |
+          pip install -q build
+          python -m build --wheel --outdir "$RUNNER_TEMP/dist" google-api
+          pip install -q "$RUNNER_TEMP"/dist/*.whl
+      - name: tests, on gauth.py and on the package
+        run: |
+          python google-api/tests/test_gauth.py
+          GAUTH_MODULE=skills_gauth python google-api/tests/test_gauth.py
   secrets:
     runs-on: ubuntu-latest
     steps:

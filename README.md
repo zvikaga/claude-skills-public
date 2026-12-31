@@ -42,6 +42,14 @@ its own folder, and its README says what works where.
 the copy by itself (or run `python3 tools/build_trips_plugin.py`). Raise `version` in
 `plugins/trips/.claude-plugin/plugin.json` for every release.
 
+## Releasing skills-gauth
+`google-api` also builds the Python package `skills-gauth`, so that a skill can install the sign-in code instead of
+needing the folder next to it. No skill uses the package yet.
+
+To release: raise `version` in `google-api/pyproject.toml` in a PR. After the merge, push a tag with that version, for
+example `git tag skills-gauth-v0.1.0 origin/main && git push origin skills-gauth-v0.1.0`. A released version can't be
+replaced, only followed by a new one.
+
 ## Reporting a problem
 Don't paste real emails, confirmation codes, `credentials.json`, token files or your data folders into an issue.
 Replace personal details with made-up ones first.
