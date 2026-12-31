@@ -21,13 +21,14 @@ Install the plugin in Claude Code, then ask for the demo. It shows a sample Trip
 ## What you need for your own trips
 - Claude Code on a Mac, with Python 3.10 or newer. Other systems are untested.
 - A Gmail account and your own Google Cloud project. The one-time setup takes about 15-30 minutes, and Claude walks you
-  through [the steps](skills/google-api/README.md).
+  through [the steps](skills/trips/references/google-setup.md).
 - Google shows an "unverified app" screen, because the app is your own project. In Google's Testing mode you sign in
   again about once a week.
 
 ## What it runs, reads and sends
-- **Runs:** Python scripts on your computer, in their own virtual environment. Setup installs Google's API libraries and
-  a PDF reader from PyPI, with exact versions and checksums.
+- **Runs:** Python scripts on your computer, in their own virtual environment. Setup installs Google's API libraries,
+  a PDF reader and [skills-gauth](https://pypi.org/project/skills-gauth/) (the sign-in code, by the same author) from PyPI,
+  with exact versions and checksums.
 - **Reads:** travel emails in Gmail (read-only), and in Drive only the files it created.
 - **Stores:** booking details in `~/Library/Application Support/trips` and in a "Trips data" folder in your own Drive.
 - **Sends to Claude:** the text of those travel emails, including names, addresses and booking codes. The Trip Book is
@@ -39,6 +40,13 @@ Install the plugin in Claude Code, then ask for the demo. It shows a sample Trip
   add a label and send you the alert.
 
 The authors receive none of your data. Full details, including how to delete everything: [privacy policy](PRIVACY.md).
+
+## Without the plugin, or with another agent
+Copy `skills/trips` into your agent's skills folder ([how](../../README.md#install)). Then the command is `/trips`.
+Agents other than Claude Code, such as OpenAI Codex, need to run commands on your computer. Support for them is new and
+untested:
+- The Trip Book is a file that you open in your browser, not a private web page. Add plans, notes and pictures in chat.
+- A sandbox may block the network or the data folder `~/Library/Application Support/trips`. Allow both.
 
 ## If something doesn't work
 - **Publishing the page is refused:** Claude Code may not have access to the data folder. You can add

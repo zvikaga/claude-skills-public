@@ -42,7 +42,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SKILL.parent / "google-api"))
 HOME = Path(os.environ.get("TRIPS_HOME", Path.home() / "Library" / "Application Support" / "trips"))
 PENDING, OUT = HOME / "pending", HOME / "out"
 SYNCED = ["config.json", "state.json", "extracted.json"]
@@ -92,7 +91,10 @@ def load_state():
 
 # ---------- Google ----------
 def gsvc(api, ver, scopes, account=None):
-    from gauth import get_service
+    try:
+        from skills_gauth import get_service
+    except ModuleNotFoundError as e:
+        sys.exit(f"Missing Python package {e.name}. Run: {sys.executable} -m pip install -r '{SKILL / 'requirements.txt'}'")
     return get_service(api, ver, scopes, account=account)
 
 

@@ -25,8 +25,7 @@ python3 -m venv "$H/venv"
 "$H/venv/bin/pip" install -r <requirements file>
 mv <downloaded client JSON> "$H/credentials.json" && chmod 600 "$H/credentials.json"
 ```
-   `<requirements file>`: the skill's own `requirements.txt` if it has one (trips does, with exact versions and
-   checksums), otherwise the one in this directory.
+   `<requirements file>`: the skill's own `requirements.txt` if it has one, otherwise the one in this directory.
 5. Optional, only with several Google accounts: `cp -n <this dir>/accounts.example.json "$H/accounts.json"` and edit it.
 
 ## Using it in a new script

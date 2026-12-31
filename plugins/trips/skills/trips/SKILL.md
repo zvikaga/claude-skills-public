@@ -6,8 +6,7 @@ argument-hint: [demo] [image <path>] [add mailbox <address>] [since YYYY-MM-DD] 
 
 # Trips: itinerary, expenses, change alerts
 
-Uses a shared Google sign-in setup (read `../google-api/README.md`; `$GOOGLE_API_HOME`, default
-`~/.config/google-api`). Gmail is read-only; Drive uses `drive.file` (only the files this tool makes).
+Google sign-in: read `references/google-setup.md` (`$GOOGLE_API_HOME`, default `~/.config/google-api`). Gmail is read-only; Drive uses `drive.file` (only the files this tool makes).
 
 ```bash
 PY=${GOOGLE_API_HOME:-~/.config/google-api}/venv/bin/python; S=<this skill dir>/scripts
@@ -31,7 +30,7 @@ the data dir, ask the user to allow them; don't move the data elsewhere.
 
 ## First run (no config.json yet)
 1. Check the Google setup: `$GOOGLE_API_HOME/credentials.json` and `venv/` exist. If not, walk the user through
-   `../google-api/README.md`, installing the packages from this skill's `requirements.txt`. The user does the Google
+   `references/google-setup.md`. The user does the Google
    console steps and every sign-in themselves. To look around first, offer `demo`.
 2. Ask for the Gmail address(es), home currency, home airport code(s) and how far back to read (default: a year).
 3. `$PY $S/trips.py init --account <address> --currency <CUR> --since <YYYY-MM-DD>`, then set `home_airports`
@@ -50,7 +49,7 @@ are made up and kept in a separate `trips-demo` folder, so real data isn't touch
 ## Inputs (config.json)
 Set with `init`, or edit the file then run `push`. Never guess an address.
 - `accounts`: Gmail addresses to read. A new one needs a one-time browser sign-in by its owner, and must
-  be a test user of the Google project (see google-api README, "Other Google accounts").
+  be a test user of the Google project (see `references/google-setup.md`).
 - `home_currency` (e.g. USD), `home_airports` (e.g. ["JFK"], used for trip names), `since` (first email date).
 - `trips`: optional named trips `{"name": "Greece with kids", "start": "2026-12-20", "end": "2026-12-27"}`;
   everything else is grouped automatically (bookings whose dates touch, `trip_gap_days`).
@@ -149,7 +148,7 @@ changing senders, keywords, `page_url` or `alert_to`. It never edits the itinera
 run /trips.
 
 ## Privacy
-Full policy: `PRIVACY.md`. The page loads its fonts from Google Fonts when opened.
+Full policy: `PRIVACY.md` in the plugin folder. The page loads its fonts from Google Fonts when opened.
 Weather lookups send only coordinates and dates to open-meteo.com. If someone else can open the page, say so
 before putting an access code on it.
 The page holds names, confirmation codes and addresses. Artifacts start private: don't share it (use the

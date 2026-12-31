@@ -6,7 +6,7 @@ its own folder, and its README says what works where.
 
 | Skill | What it does | Needs |
 |---|---|---|
-| [trips](trips/README.md) | Builds a private itinerary, costs and change log from your travel booking emails | `google-api`, Gmail, macOS |
+| [trips](plugins/trips/README.md) | Builds a private itinerary, costs and change log from your travel booking emails | Gmail, macOS |
 | [tax-refund-docs](tax-refund-docs/README.md) | Gathers tax-refund documents from Gmail and Drive into yearly folders with a summary Excel. Israel included, other countries by a small rules file | `gmail-api`, `google-api`, Gmail, Drive, macOS |
 | [gmail-api](gmail-api/SKILL.md) | Searches Gmail and downloads attachments in bulk; used by tax-refund-docs | `google-api`, Gmail |
 
@@ -18,33 +18,31 @@ its own folder, and its README says what works where.
 
 **Any skill, by copying:**
 1. Download this repository (green **Code** button → Download ZIP, or `git clone`) and open a terminal in its folder.
-2. Copy the skill you want into your agent's skills folder, together with the shared folders listed under "Needs".
+2. Copy the skill you want into your agent's skills folder, together with any folders listed under "Needs".
    For trips in **Claude Code**:
 
    ```bash
-   mkdir -p ~/.claude/skills && cp -Rn trips google-api ~/.claude/skills/
+   mkdir -p ~/.claude/skills && cp -Rn plugins/trips/skills/trips ~/.claude/skills/
    ```
 
    For trips in **OpenAI Codex**:
 
    ```bash
-   mkdir -p ~/.agents/skills && cp -Rn trips google-api ~/.agents/skills/
+   mkdir -p ~/.agents/skills && cp -Rn plugins/trips/skills/trips ~/.agents/skills/
    ```
 
-   For tax-refund-docs, use `tax-refund-docs gmail-api google-api` instead of `trips google-api` in the same command.
+   For tax-refund-docs, use `tax-refund-docs gmail-api google-api` instead of `plugins/trips/skills/trips` in the same command.
 
    For another agent, use the skills folder named in its documentation. This doesn't overwrite files you already have there.
 3. Follow the setup steps in the skill's own README, then start a new session.
 
 ## Changing trips
-`plugins/trips` is the plugin version. Its `skills` folder, `LICENSE` and `PRIVACY.md` are generated from `trips` and
-`google-api`: edit those, not the copy. Run `git config core.hooksPath .githooks` once, and every commit updates
-the copy by itself (or run `python3 tools/build_trips_plugin.py`). Raise `version` in
-`plugins/trips/.claude-plugin/plugin.json` for every release.
+`plugins/trips` is a complete plugin and the only copy. Raise `version` in `plugins/trips/.claude-plugin/plugin.json` for
+every release. Run `git config core.hooksPath .githooks` once per clone, to stop commits that add a real email address.
 
 ## Releasing skills-gauth
 `google-api` also builds the Python package `skills-gauth`, so that a skill can install the sign-in code instead of
-needing the folder next to it. No skill uses the package yet.
+needing the folder next to it. trips uses the package; the other skills still use the folder.
 
 To release: raise `version` in `google-api/pyproject.toml` in a PR. After the merge, push a tag with that version, for
 example `git tag skills-gauth-v0.1.1 origin/main && git push origin skills-gauth-v0.1.1`. A released version can't be

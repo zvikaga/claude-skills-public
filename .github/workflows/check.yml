@@ -10,10 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: plugins/trips matches trips and google-api
-        run: python3 tools/build_trips_plugin.py --check
-      - name: the demo builds
-        run: TRIPS_HOME="$RUNNER_TEMP/trips" python3 plugins/trips/skills/trips/scripts/trips.py demo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"    # the oldest that trips supports
+      - name: the demo builds without any packages
+        run: TRIPS_HOME="$RUNNER_TEMP/trips" python plugins/trips/skills/trips/scripts/trips.py demo
+      - name: the pinned packages install, and the sign-in code loads
+        run: |
+          pip install -q --require-hashes -r plugins/trips/skills/trips/requirements.txt
+          python -c "from skills_gauth import get_service; from pypdf import PdfReader"
   gauth:
     runs-on: ubuntu-latest
     strategy:
