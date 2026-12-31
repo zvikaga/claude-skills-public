@@ -38,7 +38,8 @@ its own folder, and its README says what works where.
 
 ## Changing trips
 `plugins/trips` is the plugin version. Its `skills` folder, `LICENSE` and `PRIVACY.md` are generated from `trips` and
-`google-api`: edit those, then run `python3 tools/build_trips_plugin.py`. Raise `version` in
+`google-api`: edit those, not the copy. Run `git config core.hooksPath .githooks` once, and every commit updates
+the copy by itself (or run `python3 tools/build_trips_plugin.py`). Raise `version` in
 `plugins/trips/.claude-plugin/plugin.json` for every release.
 
 ## Reporting a problem
