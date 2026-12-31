@@ -26,8 +26,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: build and install the package
         run: |
-          pip install -q build
+          pip install -q build twine
           python -m build --wheel --outdir "$RUNNER_TEMP/dist" google-api
+          twine check --strict "$RUNNER_TEMP"/dist/*
           pip install -q "$RUNNER_TEMP"/dist/*.whl
       - name: tests, on gauth.py and on the package
         run: |

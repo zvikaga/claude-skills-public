@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "skills-gauth"
-version = "0.1.0"
+version = "0.1.1"
 description = "Google sign-in for agent skills and small scripts: one local token per scope set and account"
 readme = { content-type = "text/markdown", text = """
 Google sign-in for agent skills and small scripts that use your own Google Cloud project.
@@ -31,6 +31,7 @@ Source = "https://github.com/zvikaga/claude-skills-public/tree/main/google-api"
 
 [tool.hatch.build.targets.wheel]
 bypass-selection = true
+core-metadata-version = "2.4"    # the newest is not accepted everywhere yet
 
 [tool.hatch.build.targets.wheel.force-include]
 "gauth.py" = "skills_gauth/__init__.py"
