@@ -1,0 +1,14 @@
+{
+  "name": "zvikaga-skills",
+  "description": "Skills for AI coding agents by zvikaga",
+  "owner": {
+    "name": "zvikaga"
+  },
+  "plugins": [
+    {
+      "name": "trips",
+      "source": "./plugins/trips",
+      "description": "Builds a private travel itinerary, costs and change log from the booking emails in your Gmail."
+    }
+  ]
+}

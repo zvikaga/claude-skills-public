@@ -8,7 +8,10 @@
 | `/trips since 2026-01-01` | Read emails from an earlier or later date |
 | `/trips rebuild` | Rebuild the pages without reading email |
 | `/trips listener` | Set up free email alerts for new bookings, changes and cancellations |
+| `/trips demo` | Show a sample Trip Book with made-up bookings. No setup or sign-in |
 | `/trips help` | This screen. Changes nothing |
+
+Installed as a plugin? The command is `/trips:trips`.
 
 You can also just ask, for example "the Rome hotel was cancelled, no charge", "add a day trip on 3 May", or "include prices on the Rome page for partners".
 

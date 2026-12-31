@@ -13,6 +13,10 @@ its own folder, and its README says what works where.
 [google-api](google-api/README.md) is not a skill. It is the Google sign-in code that skills share.
 
 ## Install
+**trips as a Claude Code plugin:** run `/plugin install trips --marketplace zvikaga/claude-skills-public`, then
+`/trips:trips demo` to try it. Install it either this way or by copying, not both.
+
+**Any skill, by copying:**
 1. Download this repository (green **Code** button → Download ZIP, or `git clone`) and open a terminal in its folder.
 2. Copy the skill you want into your agent's skills folder, together with the shared folders listed under "Needs".
    For trips in **Claude Code**:
@@ -31,6 +35,11 @@ its own folder, and its README says what works where.
 
    For another agent, use the skills folder named in its documentation. This doesn't overwrite files you already have there.
 3. Follow the setup steps in the skill's own README, then start a new session.
+
+## Changing trips
+`plugins/trips` is the plugin version. Its `skills` folder, `LICENSE` and `PRIVACY.md` are generated from `trips` and
+`google-api`: edit those, then run `python3 tools/build_trips_plugin.py`. Raise `version` in
+`plugins/trips/.claude-plugin/plugin.json` for every release.
 
 ## Reporting a problem
 Don't paste real emails, confirmation codes, `credentials.json`, token files or your data folders into an issue.

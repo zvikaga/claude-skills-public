@@ -16,6 +16,8 @@ Commands (run with $GOOGLE_API_HOME/venv/bin/python):
                                         and print the list as JSON: kind, title, file, url
   share TRIP [--with codes,prices,notes] [--url URL]
                                         settings of one trip's page: extra details, its address
+  demo                                  build a sample Trip Book from made-up bookings: no sign-in, no network,
+                                        kept apart from the real data (<data dir>-demo)
   listener [--account A]                write the Apps Script for each mailbox to out/
 
 Data dir: $TRIPS_HOME (default ~/Library/Application Support/trips).
@@ -972,6 +974,58 @@ def cmd_init(a):
     print(f"data dir: {HOME}")
 
 
+def cmd_demo(a):
+    """A sample Trip Book from made-up emails, for trying the skill without a Google setup."""
+    global HOME, PENDING, OUT
+    HOME = HOME.with_name(HOME.name + "-demo")
+    PENDING, OUT = HOME / "pending", HOME / "out"
+    acct, start, booked = "traveler@example.com", date.today() + timedelta(days=30), date.today() - timedelta(days=20)
+    day = lambda n, t="": str(start + timedelta(days=n)) + (f"T{t}" if t else "")  # noqa: E731
+    flight = {"type": "flight", "provider": "Example Air", "confirmation": "DEMO01"}
+
+    def segments(back):
+        return [{"flight_no": "XX100", "from": "JFK", "from_city": "New York", "to": "LIS", "to_city": "Lisbon",
+                 "depart": day(0, "09:00"), "arrive": day(0, "21:00")},
+                {"flight_no": "XX101", "from": "LIS", "from_city": "Lisbon", "to": "JFK", "to_city": "New York",
+                 "depart": day(5, back[0]), "arrive": day(5, back[1])}]
+
+    emails = [
+        ("booking", "Your flight to Lisbon is confirmed",
+         {**flight, "status": "confirmed", "title": "New York → Lisbon (return)", "segments": segments(("11:00", "14:00")),
+          "travelers": ["Sam Example"], "price": {"total": 640, "currency": "USD", "paid": 640, "due": 0}}),
+        ("booking", "Reservation confirmed: Example Hotel Lisbon",
+         {"type": "hotel", "provider": "Example Hotels", "confirmation": "DEMO02", "status": "confirmed",
+          "title": "Example Hotel Lisbon", "start": day(0, "15:00"), "end": day(5, "11:00"),
+          "location": {"name": "Example Hotel Lisbon", "city": "Lisbon", "country": "Portugal"},
+          "price": {"total": 700, "currency": "USD", "paid": 0, "due": 700, "due_note": "at the property"}}),
+        ("booking", "Your walking tour",
+         {"type": "activity", "provider": "Example Tours", "confirmation": "DEMO03", "status": "confirmed",
+          "title": "Old town walking tour", "start": day(2, "10:00"), "end": day(2, "13:00"),
+          "location": {"name": "Old town", "city": "Lisbon", "country": "Portugal"},
+          "price": {"total": 45, "currency": "USD", "paid": 45, "due": 0}}),
+        ("change", "Schedule change: your flight from Lisbon", {**flight, "segments": segments(("13:30", "16:30"))}),
+        ("cancellation", "Your walking tour was cancelled",
+         {"type": "activity", "provider": "Example Tours", "confirmation": "DEMO03", "status": "cancelled",
+          "price": {"currency": "USD", "refunded": 45}}),
+    ]
+    ex = {}
+    for i, (kind, subject, b) in enumerate(emails):
+        x = {"kind": kind, "bookings": [b]}
+        errs = validate(x, f"demo{i}")
+        if errs:
+            sys.exit("\n".join(errs))
+        ex[f"{acct}:demo{i}"] = {"account": acct, "id": f"demo{i}", "date": f"{booked + timedelta(days=i)}T09:00",
+                                 "from": "bookings@example.com", "subject": subject, "attachments": [],
+                                 "link": "https://example.com/", "summary": subject, **x}
+    cfg = json.loads((SKILL / "config.example.json").read_text(encoding="utf-8"))
+    cfg.update(accounts=[acct], home_airports=["JFK"], since=str(booked), trip_pages=False)
+    wj(HOME / "config.json", cfg)
+    wj(HOME / "state.json", {"processed": {}, "fx": {}})
+    wj(HOME / "extracted.json", ex)
+    build(offline=True)
+    cmd_page_doc(a)
+
+
 def cmd_status(a):
     cfg, st = load_config(), load_state()
     ex = rj(HOME / "extracted.json", {})
@@ -1249,6 +1303,7 @@ def main():
     p.add_argument("--force", action="store_true")
     sub.add_parser("push")
     sub.add_parser("status")
+    sub.add_parser("demo")
     p = sub.add_parser("listener")
     p.add_argument("--account")
     p = sub.add_parser("add-items")
@@ -1280,6 +1335,8 @@ def main():
         push()
     elif a.cmd == "status":
         cmd_status(a)
+    elif a.cmd == "demo":
+        cmd_demo(a)
     elif a.cmd == "listener":
         cmd_listener(a)
     elif a.cmd == "add-items":

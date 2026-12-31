@@ -30,6 +30,11 @@ So far the skill has only been used with Claude Code. Support for other agents i
 **Claude Code:** if publishing the page is refused because of file access, add your data folder
 (`~/Library/Application Support/trips`) to `permissions.additionalDirectories` in `~/.claude/settings.json`.
 
+That setting lets Claude read and write that one folder without asking. It is optional: only add it if publishing
+is refused, and remove it whenever you like.
+
+**Try it first:** `/trips demo` builds a sample page from made-up bookings, with no Google setup.
+
 Type `/trips help` for the list of things it can do.
 
 ## Good to know
@@ -40,7 +45,8 @@ Type `/trips help` for the list of things it can do.
 - **Privacy:** the text of your travel emails (names, booking codes, addresses) is processed by the AI
   service your agent uses. Your data
   is kept on your computer and in a "Trips data" folder in your own Drive. Currency lookups go to
-  frankfurter.dev and weather lookups to open-meteo.com, without names or booking details.
+  frankfurter.dev (or open.er-api.com) and weather lookups to open-meteo.com, without names or booking details.
+  The page loads its fonts from Google Fonts. Details: [PRIVACY.md](PRIVACY.md).
   Itinerary images also use web search and project-osrm.org (driving times), with public place names or coordinates.
 - The optional alerts are a separate Google Apps Script that you install yourself. It needs broader Gmail
   permission, to add a label and send you the alert.

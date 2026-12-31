@@ -3,7 +3,7 @@
 Shared by the skills in this repository, which find it as a sibling directory: keep them together. This directory is not a skill itself.
 
 - `gauth.py` - `get_service(api, version, scopes, account=None)`; refreshes tokens or opens a browser consent.
-- `requirements.txt` - Python dependencies.
+- `requirements.txt` - Python dependencies of the skills that have no `requirements.txt` of their own.
 - `accounts.example.json` - template for the optional `accounts.json`.
 
 Private files live outside the repo, in `$GOOGLE_API_HOME` (default `~/.config/google-api`):
@@ -22,9 +22,11 @@ Never commit them.
 H=${GOOGLE_API_HOME:-~/.config/google-api}
 mkdir -p "$H" && chmod 700 "$H"
 python3 -m venv "$H/venv"
-"$H/venv/bin/pip" install -r <this dir>/requirements.txt
+"$H/venv/bin/pip" install -r <requirements file>
 mv <downloaded client JSON> "$H/credentials.json" && chmod 600 "$H/credentials.json"
 ```
+   `<requirements file>`: the skill's own `requirements.txt` if it has one (trips does, with exact versions and
+   checksums), otherwise the one in this directory.
 5. Optional, only with several Google accounts: `cp -n <this dir>/accounts.example.json "$H/accounts.json"` and edit it.
 
 ## Using it in a new script

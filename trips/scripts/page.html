@@ -464,7 +464,7 @@ tfoot td { font-weight: 700; border-bottom: 0; font-family: var(--f-display); }
     add('Links', (b.links || []).filter(l => /^https?:\/\//.test(l.url || '')).map(l => '<a target="_blank" rel="noopener" href="' + esc(l.url) + '">' + esc(l.title || 'Link') + '</a>').join(' · '));
     if (v && (v.sources || []).length) add('Sources', v.sources.filter(l => /^https:\/\//.test(l.url || '')).map(l => '<a target="_blank" rel="noopener" href="' + esc(l.url) + '">' + esc(l.title || 'Source') + '</a>').join(' · ') +
       '<div class="es">Looked up ' + esc(fmtD(v.checked)) + '; check again before you go.</div>');
-    if (b.manage_url) add('Manage', '<a target="_blank" rel="noopener" href="' + esc(b.manage_url) + '">Open booking</a>');
+    if (/^https?:\/\//.test(b.manage_url || '')) add('Manage', '<a target="_blank" rel="noopener" href="' + esc(b.manage_url) + '">Open booking</a>');
     add('Emails', (b.sources || []).map(s => '<a target="_blank" rel="noopener" href="' + esc(s.link) + '">' + esc(fmtD(s.date, {day: 'numeric', month: 'short'})) + ' · ' + esc(s.subject) + '</a>').join('<br>'));
     return '<dl class="detail">' + rows.join('') + '</dl>';
   }

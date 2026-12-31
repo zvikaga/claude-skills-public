@@ -1,0 +1,13 @@
+{
+  "name": "trips",
+  "displayName": "Trips",
+  "version": "1.0.0",
+  "description": "Builds a private travel itinerary, costs and change log from the booking emails in your Gmail.",
+  "author": {
+    "name": "zvikaga",
+    "url": "https://github.com/zvikaga"
+  },
+  "homepage": "https://github.com/zvikaga/claude-skills-public",
+  "repository": "https://github.com/zvikaga/claude-skills-public",
+  "license": "MIT"
+}
