@@ -47,7 +47,7 @@ the copy by itself (or run `python3 tools/build_trips_plugin.py`). Raise `versio
 needing the folder next to it. No skill uses the package yet.
 
 To release: raise `version` in `google-api/pyproject.toml` in a PR. After the merge, push a tag with that version, for
-example `git tag skills-gauth-v0.1.0 origin/main && git push origin skills-gauth-v0.1.0`. A released version can't be
+example `git tag skills-gauth-v0.1.1 origin/main && git push origin skills-gauth-v0.1.1`. A released version can't be
 replaced, only followed by a new one.
 
 ## Reporting a problem
