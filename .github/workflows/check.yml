@@ -14,3 +14,16 @@ jobs:
         run: python3 tools/build_trips_plugin.py --check
       - name: the demo builds
         run: TRIPS_HOME="$RUNNER_TEMP/trips" python3 plugins/trips/skills/trips/scripts/trips.py demo
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # the whole history
+      - name: no secrets committed
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c --quiet
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --no-banner --redact "$GITHUB_WORKSPACE"
